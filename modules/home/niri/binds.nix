@@ -55,6 +55,7 @@ in {
         Mod+Alt+M            { spawn "pavucontrol"; }
         Mod+Alt+K            { spawn "qs-keybinds"; }
         Mod+Alt+Shift+K      { spawn "qs-keybinds"; }
+        Mod+Shift+P          { spawn "qs-wlogout"; }
         // ============= SCREENSHOTS =============
         Mod+S                { screenshot; }
         Print                { screenshot; }

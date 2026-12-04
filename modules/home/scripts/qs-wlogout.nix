@@ -1,11 +1,25 @@
 {
   pkgs,
-  inputs ? null,
+  useNoctalia ? false,
 }: let
   icons = pkgs.runCommand "qs-wlogout-icons" {} ''
     mkdir -p $out
     cp ${./qs-wlogout-icons}/* $out/
   '';
+  niriAction =
+    if useNoctalia
+    then ''exec noctalia msg session "$action"''
+    else ''
+      case "$action" in
+        lock) exec ${pkgs.hyprlock}/bin/hyprlock ;;
+        logout) exec niri msg action quit ;;
+        lock-and-suspend)
+          # --daemonize returns only after the compositor has locked the session.
+          ${pkgs.swaylock}/bin/swaylock --daemonize
+          exec systemctl suspend
+          ;;
+      esac
+    '';
 in
   pkgs.writeShellScriptBin "qs-wlogout" ''
       #!/usr/bin/env bash
@@ -19,6 +33,8 @@ in
       ICONS_DIR="''${QS_WLOGOUT_ICONS_DIR:-$HOME/.local/share/qs-wlogout/icons}"
       QML_DIR="''${QS_WLOGOUT_QML_DIR:-$HOME/.local/share/qs-wlogout}"
       SPANISH="''${QS_WLOGOUT_SPANISH:-0}"
+      niri_session=false
+      if [ -n "''${NIRI_SOCKET:-}" ]; then niri_session=true; fi
 
       usage() {
         cat <<EOF
@@ -39,17 +55,17 @@ in
       }
 
       # Handle -es as a special case and filter it out
-      temp_args=""
+      args=()
       for arg in "$@"; do
         if [ "$arg" = "-es" ]; then
           SPANISH=1
         else
-          temp_args="$temp_args $arg"
+          args+=("$arg")
         fi
       done
 
       # Reset positional parameters
-      eval "set -- $temp_args"
+      set -- "''${args[@]}"
 
       while getopts ":i:q:h" opt; do
         case "$opt" in
@@ -80,16 +96,16 @@ in
 
       # Create temporary QML files
       tmpdir=$(${pkgs.coreutils}/bin/mktemp -d)
-      main_qml="$tmpdir/main.qml"
+      qml="$tmpdir/main.qml"
 
       log "ICONS_DIR=$ICONS_DIR"
       log "QML_DIR=$QML_DIR"
-      log "Main QML=$main_qml"
+      log "Main QML=$qml"
 
       # No need for separate LogoutButton.qml - using inline data in main.qml
 
       # Generate main.qml (standard Qt QML application)
-      cat > "$tmpdir/main.qml" <<QML_MAIN
+      cat > "$qml" <<QML_MAIN
     import QtQuick 2.15
     import QtQuick.Window 2.15
     import QtQuick.Layouts 1.15
@@ -120,26 +136,27 @@ in
         height: 320
 
         // Button definitions with Spanish support
-        property bool useSpanish: $SPANISH == "1"
+        property bool useSpanish: "$SPANISH" === "1"
+        property bool niriSession: $niri_session
 
-        property var buttons: useSpanish ? [
-            { command: "loginctl lock-session", keybind: Qt.Key_L, text: "Bloquear", icon: "lock" },
-            { command: "hyprctl dispatch exit", keybind: Qt.Key_E, text: "Cerrar Sesión", icon: "logout" },
-            { command: "systemctl suspend", keybind: Qt.Key_U, text: "Suspender", icon: "suspend" },
-            { command: "systemctl hibernate", keybind: Qt.Key_H, text: "Hibernar", icon: "hibernate" },
-            { command: "systemctl poweroff", keybind: Qt.Key_S, text: "Apagar", icon: "shutdown" },
-            { command: "systemctl reboot", keybind: Qt.Key_R, text: "Reiniciar", icon: "reboot" }
-        ] : [
-            { command: "loginctl lock-session", keybind: Qt.Key_L, text: "Lock", icon: "lock" },
-            { command: "hyprctl dispatch exit", keybind: Qt.Key_E, text: "Logout", icon: "logout" },
-            { command: "systemctl suspend", keybind: Qt.Key_U, text: "Suspend", icon: "suspend" },
-            { command: "systemctl hibernate", keybind: Qt.Key_H, text: "Hibernate", icon: "hibernate" },
-            { command: "systemctl poweroff", keybind: Qt.Key_S, text: "Shutdown", icon: "shutdown" },
-            { command: "systemctl reboot", keybind: Qt.Key_R, text: "Reboot", icon: "reboot" }
-        ]
+        property var buttons: [
+            { action: "lock", keybind: Qt.Key_L, text: useSpanish ? "Bloquear" : "Lock", icon: "lock" },
+            { action: "logout", keybind: Qt.Key_E, text: useSpanish ? "Cerrar sesión" : "Log out", icon: "logout" },
+            {
+                action: niriSession ? "lock-and-suspend" : "suspend",
+                keybind: Qt.Key_U,
+                text: niriSession
+                    ? (useSpanish ? "Bloquear y suspender" : "Lock & Suspend")
+                    : (useSpanish ? "Suspender" : "Suspend"),
+                icon: "suspend"
+            },
+            { action: "hibernate", keybind: Qt.Key_H, text: useSpanish ? "Hibernar" : "Hibernate", icon: "hibernate" },
+            { action: "shutdown", keybind: Qt.Key_S, text: useSpanish ? "Apagar" : "Shutdown", icon: "shutdown" },
+            { action: "reboot", keybind: Qt.Key_R, text: useSpanish ? "Reiniciar" : "Reboot", icon: "reboot" }
+        ].filter(button => !niriSession || button.action !== "hibernate")
 
-        function executeCommand(command) {
-            console.log("EXEC:" + command);
+        function selectAction(action) {
+            console.log("ACTION:" + action);
             Qt.quit();
         }
 
@@ -160,7 +177,7 @@ in
                 } else {
                     for (var i = 0; i < window.buttons.length; i++) {
                         if (event.key === window.buttons[i].keybind) {
-                            window.executeCommand(window.buttons[i].command);
+                            window.selectAction(window.buttons[i].action);
                             return;
                         }
                     }
@@ -196,7 +213,7 @@ in
                                 id: mouseArea
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: window.executeCommand(modelData.command)
+                                onClicked: window.selectAction(modelData.action)
                             }
 
                             Column {
@@ -214,6 +231,9 @@ in
 
                                 Text {
                                     text: modelData.text
+                                    width: parent.parent.width - 12
+                                    wrapMode: Text.WordWrap
+                                    horizontalAlignment: Text.AlignHCenter
                                     font.pointSize: 14
                                     font.bold: true
                                     color: "white"
@@ -267,35 +287,49 @@ in
         echo "[qs-wlogout] ICONS_DIR=$ICONS_DIR" >&2
         echo "[qs-wlogout] QML_DIR=$QML_DIR" >&2
         echo "[qs-wlogout] QML_BIN=$QML_BIN" >&2
-        echo "[qs-wlogout] Main QML=$main_qml" >&2
-        exec "$QML_BIN" "$main_qml"
+        echo "[qs-wlogout] Main QML=$qml" >&2
+        exec "$QML_BIN" "$qml"
       fi
 
       # Run QML application, force float/center for its window, then capture output.
       qml_out="$tmpdir/qml.out"
-      "$QML_BIN" "$main_qml" >"$qml_out" 2>&1 &
+      "$QML_BIN" "$qml" >"$qml_out" 2>&1 &
       qml_pid=$!
 
-      (
-        for _ in $(${pkgs.coreutils}/bin/seq 1 80); do
-          clients_json="$tmpdir/clients.json"
-          ${pkgs.hyprland}/bin/hyprctl -j clients >"$clients_json" 2>/dev/null || true
-          addr=$(${pkgs.python3}/bin/python3 -c 'import json,sys; target_pid=int(sys.argv[1]); clients=json.load(open(sys.argv[2], "r", encoding="utf-8")); print(next((c.get("address", "") for c in clients if c.get("pid")==target_pid and c.get("title")=="qs-wlogout"), ""))' "$qml_pid" "$clients_json" 2>/dev/null || true)
-          if [ -n "$addr" ]; then
-            ${pkgs.hyprland}/bin/hyprctl dispatch setfloating "address:$addr" >/dev/null 2>&1 || true
-            ${pkgs.hyprland}/bin/hyprctl dispatch centerwindow "address:$addr" >/dev/null 2>&1 || true
-            break
-          fi
-          ${pkgs.coreutils}/bin/sleep 0.05
-        done
-      ) &
+      if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        (
+          for _ in $(${pkgs.coreutils}/bin/seq 1 80); do
+            clients_json="$tmpdir/clients.json"
+            ${pkgs.hyprland}/bin/hyprctl -j clients >"$clients_json" 2>/dev/null || true
+            addr=$(${pkgs.python3}/bin/python3 -c 'import json,sys; target_pid=int(sys.argv[1]); clients=json.load(open(sys.argv[2], "r", encoding="utf-8")); print(next((c.get("address", "") for c in clients if c.get("pid")==target_pid and c.get("title")=="qs-wlogout"), ""))' "$qml_pid" "$clients_json" 2>/dev/null || true)
+            if [ -n "$addr" ]; then
+              ${pkgs.hyprland}/bin/hyprctl dispatch setfloating "address:$addr" >/dev/null 2>&1 || true
+              ${pkgs.hyprland}/bin/hyprctl dispatch centerwindow "address:$addr" >/dev/null 2>&1 || true
+              break
+            fi
+            ${pkgs.coreutils}/bin/sleep 0.05
+          done
+        ) &
+      fi
 
       wait "$qml_pid" || true
       out=$(${pkgs.coreutils}/bin/cat "$qml_out")
-      exec_cmd=$(printf "%s\n" "$out" | ${pkgs.gawk}/bin/awk -F'EXEC:' '/EXEC:/{print $2}' | ${pkgs.coreutils}/bin/tail -n1)
+      action=$(printf "%s\n" "$out" | ${pkgs.gawk}/bin/awk -F'ACTION:' '/ACTION:/{print $2}' | ${pkgs.coreutils}/bin/tail -n1)
+      case "$action" in
+        "") exit 0 ;;
+        lock|logout|lock-and-suspend|suspend|hibernate|reboot|shutdown) ;;
+        *) exit 1 ;;
+      esac
 
-      if [ -n "''${exec_cmd:-}" ]; then
-        log "Executing: $exec_cmd"
-        exec ${pkgs.bash}/bin/bash -c "$exec_cmd"
+      if "$niri_session"; then
+        ${niriAction}
       fi
+
+      case "$action" in
+        lock) exec loginctl lock-session ;;
+        logout) exec hyprctl dispatch exit ;;
+        suspend|hibernate|reboot) exec systemctl "$action" ;;
+        shutdown) exec systemctl poweroff ;;
+        *) exit 1 ;;
+      esac
   ''

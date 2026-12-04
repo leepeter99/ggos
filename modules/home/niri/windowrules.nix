@@ -15,6 +15,11 @@ _: {
         match app-id=r#"(?i)zen(-beta|-browser)?"#
     }
 
+    window-rule {
+        match title="^qs-wlogout$"
+        open-floating true
+    }
+
     // Noctalia settings panel: floating, centered, 70% of the screen
     window-rule {
         match app-id=r#"^dev\.noctalia\.Noctalia$"#

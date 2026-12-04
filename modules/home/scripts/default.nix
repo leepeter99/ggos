@@ -45,7 +45,10 @@ in {
     (import ./qs-wallpapers.nix {inherit pkgs;})
     (import ./qs-wallpapers-apply.nix {inherit pkgs;})
     (import ./qs-wallpapers-restore.nix {inherit pkgs;})
-    (import ./qs-wlogout.nix {inherit pkgs;})
+    (import ./qs-wlogout.nix {
+      inherit pkgs;
+      useNoctalia = vars.barChoice == "noctalia";
+    })
     (import ./qs-docs.nix {inherit pkgs;})
     (import ./hyprland-float-all.nix {inherit pkgs;})
     (import ./hyprland-change-layout.nix {inherit pkgs;})

@@ -6,6 +6,7 @@
 - Quickshell: restored keyboard navigation in keybinds search and both wallpaper pickers, and added arrow-key match navigation to the cheatsheets and docs viewers. `nix flake check` runs QML regression tests for these tools.
 - Added `glab` and `glab-tui` for working with GitLab from the terminal.
 - The keybinds viewer opens with Niri shortcuts in Niri sessions.
+- In Niri, `Mod+Shift+P` opens the power menu with Lock, Log out, Lock & Suspend, Reboot, and Shutdown.
 - Codex now uses upstream releases via `sadjow/codex-cli-nix` on both hosts; the nixpkgs entries remain commented for rollback
 - Overlays: dropped `typescript-language-server` (pnpmDeps hash) and `obs-move-transition`
   (`-Werror`) fixes, both fixed upstream; `overlays.nix` now only provides `cortex`

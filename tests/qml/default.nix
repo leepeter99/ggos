@@ -76,10 +76,16 @@ in
         --define "config.home.homeDirectory=$TMPDIR"
     done
 
+    python3 ${./extract-qml.py} ${scripts}/qs-wlogout.nix qml/wlogout.qml \
+      --define "ICONS_DIR=${scripts}/qs-wlogout-icons" \
+      --define SPANISH=0 \
+      --define niri_session=true
+
     # Store copies are named <hash>-<file>, so name each test file explicitly.
     cp ${./tst_keybinds.qml} tests/tst_keybinds.qml
     cp ${./tst_grid.qml} tests/tst_grid.qml
     cp ${./tst_viewers.qml} tests/tst_viewers.qml
+    cp ${./tst_wlogout.qml} tests/tst_wlogout.qml
 
     ${lib.getExe' qtdeclarative "qmltestrunner"} -input tests
 
