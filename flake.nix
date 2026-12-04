@@ -99,6 +99,10 @@
       vm = mkNixosConfig "vm";
     };
 
+    checks.${system}.qs-qml = import ./tests/qml {
+      pkgs = nixpkgs.legacyPackages.${system};
+    };
+
     devShells.${system} = {
       default = import ./dev-shell.nix {pkgs = nixpkgs.legacyPackages.${system};};
       minimal = nixpkgs.legacyPackages.${system}.mkShell {

@@ -139,6 +139,7 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
     property bool autoQuit: AUTO_QUIT_BOOL_PLACEHOLDER
     property bool firstDelegateLogged: false
     property double qStart: 0
+    property int rowHeight: 48  // Delegate height, also used as the keyboard page step
     property string searchQuery: ""
     property string selectedMode: "MODE_PLACEHOLDER"
     property string selectedCategory: "all"
@@ -302,12 +303,56 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
       for (let i = 0; i < sorted.length; i++) {
         keybindsModel.append(sorted[i]);
       }
-      // Reset scroll position after repopulating to avoid content jumping into header
+      // Reset scroll position and keyboard highlight after repopulating to avoid
+      // content jumping into the header and a stale selection
       if (typeof listView !== 'undefined' && listView.contentY !== undefined) {
+        listView.currentIndex = -1;
         listView.contentY = 0;
       }
       if (perfEnabled) console.log("[perf] q2_inline_model_appended count=" + keybindsModel.count + " total_ms=" + (Date.now() - qStart));
       if (autoQuit) Qt.quit();
+    }
+
+    // Keyboard navigation. The search field keeps the focus so type-to-search
+    // always works; its Keys handlers run before the TextInput's own key handling,
+    // so navigation keys move the list instead of the text caret.
+    function moveSelection(rows) {
+      if (keybindsModel.count === 0) return;
+      const last = keybindsModel.count - 1;
+      // With no highlight yet the first key press lands on the first row
+      const next = listView.currentIndex < 0 ? 0
+        : Math.max(0, Math.min(last, listView.currentIndex + rows));
+      listView.currentIndex = next;
+      listView.positionViewAtIndex(next, ListView.Contain);
+    }
+
+    function pageStep() {
+      return Math.max(1, Math.floor(listView.height / rowHeight) - 1);
+    }
+
+    // The copied line is kept separate from copyKeybind so the highlighted row
+    // can be asserted without the Qt.quit() that follows
+    function formatKeybind(keybind, description) {
+      return "KEYBIND:" + keybind + "|" + description;
+    }
+
+    function selectedKeybindLine() {
+      if (listView.currentIndex < 0) return "";
+      const item = keybindsModel.get(listView.currentIndex);
+      return item ? formatKeybind(item.keybind, item.description) : "";
+    }
+
+    function copyKeybind(keybind, description) {
+      console.log(formatKeybind(keybind, description));
+      Qt.quit();
+    }
+
+    function copySelectedKeybind() {
+      if (listView.currentIndex < 0) return false;
+      const item = keybindsModel.get(listView.currentIndex);
+      if (!item) return false;
+      copyKeybind(item.keybind, item.description);
+      return true;
     }
 
     Component.onCompleted: {
@@ -370,6 +415,19 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
                 font.pixelSize: 14
                 focus: true
                 Keys.onEscapePressed: Qt.quit()
+                // Per-key handlers run before the TextInput's own key handling and
+                // accept the event, so navigation never moves the text caret
+                Keys.onDownPressed: win.moveSelection(1)
+                Keys.onUpPressed: win.moveSelection(-1)
+                Keys.onReturnPressed: win.copySelectedKeybind()
+                Keys.onEnterPressed: win.copySelectedKeybind()
+                Keys.onPressed: (event) => {
+                  // PageUp/PageDown have no dedicated Keys handler
+                  if (event.key === Qt.Key_PageDown) win.moveSelection(win.pageStep());
+                  else if (event.key === Qt.Key_PageUp) win.moveSelection(-win.pageStep());
+                  else return;
+                  event.accepted = true;
+                }
                 onTextChanged: {
                   win.searchQuery = text;
                   populateModel(filterKeybinds(text, win.selectedCategory));
@@ -591,14 +649,14 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
               clip: true
               boundsBehavior: Flickable.StopAtBounds
               model: keybindsModel
-              focus: true
-              Keys.onEscapePressed: Qt.quit()
+              // The search field owns the focus; currentIndex is driven from there
+              // so the keyboard highlight and the text caret don't fight over keys
 
               delegate: Rectangle {
                 width: listView.width
-                height: 48
-                color: "transparent"
-                border.width: 0
+                height: win.rowHeight
+                color: ListView.isCurrentItem ? "#22ffffff" : "transparent"
+                border.width: ListView.isCurrentItem || mouseArea.containsMouse ? 1 : 0
                 border.color: "#66ccff"
                 radius: 6
 
@@ -606,13 +664,7 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
                   id: mouseArea
                   anchors.fill: parent
                   hoverEnabled: true
-                  onEntered: parent.border.width = 1
-                  onExited: parent.border.width = 0
-                  onClicked: {
-                    parent.border.width = 1;
-                    console.log("KEYBIND:" + model.keybind + "|" + model.description);
-                    Qt.quit();
-                  }
+                  onClicked: win.copyKeybind(model.keybind, model.description)
                 }
 
                 Row {

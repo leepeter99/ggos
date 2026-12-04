@@ -707,9 +707,13 @@ pkgs.writeShellScriptBin "qs-docs" ''
                       win.searchQuery = text;
                       win.updateSearch();
                     }
+                    // Left/Right are consumed by the field itself, so they need
+                    // per-key handlers; N/P are not and reach onPressed
+                    Keys.onRightPressed: win.gotoNextMatch()
+                    Keys.onLeftPressed: win.gotoPrevMatch()
                     Keys.onPressed: (ev) => {
-                      if (ev.key === Qt.Key_N || ev.key === Qt.Key_Right) { win.gotoNextMatch(); ev.accepted = true; }
-                      else if (ev.key === Qt.Key_P || ev.key === Qt.Key_Left) { win.gotoPrevMatch(); ev.accepted = true; }
+                      if (ev.key === Qt.Key_N) { win.gotoNextMatch(); ev.accepted = true; }
+                      else if (ev.key === Qt.Key_P) { win.gotoPrevMatch(); ev.accepted = true; }
                     }
                   }
 
@@ -810,9 +814,13 @@ pkgs.writeShellScriptBin "qs-docs" ''
                   selectByMouse: true
                   wrapMode: TextEdit.Wrap
                   persistentSelection: true
+                  // Left/Right are consumed by the field itself, so they need
+                  // per-key handlers; N/P are not and reach onPressed
+                  Keys.onRightPressed: win.gotoNextMatch()
+                  Keys.onLeftPressed: win.gotoPrevMatch()
                   Keys.onPressed: (ev) => {
-                    if (ev.key === Qt.Key_N || ev.key === Qt.Key_Right) { win.gotoNextMatch(); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_P || ev.key === Qt.Key_Left) { win.gotoPrevMatch(); ev.accepted = true; }
+                    if (ev.key === Qt.Key_N) { win.gotoNextMatch(); ev.accepted = true; }
+                    else if (ev.key === Qt.Key_P) { win.gotoPrevMatch(); ev.accepted = true; }
                   }
                 }
               }

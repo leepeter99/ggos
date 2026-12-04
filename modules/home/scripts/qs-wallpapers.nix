@@ -184,8 +184,59 @@ pkgs.writeShellScriptBin "qs-wallpapers" ''
       for (let i = 0; i < sorted.length; i++) {
         imagesModel.append(sorted[i]);
       }
+      // Drop the keyboard highlight after refiltering so Enter can't pick a
+      // wallpaper that is no longer in the grid
+      grid.currentIndex = -1;
       if (perfEnabled) console.log("[perf] q2_inline_model_appended count=" + imagesModel.count + " total_ms=" + (Date.now() - qStart));
       if (autoQuit) Qt.quit();
+    }
+
+    // Keyboard navigation for the thumbnail grid. The search field keeps the
+    // focus so type-to-search always works; its Keys handlers run before the
+    // TextInput's own key handling, so arrows move the highlight, not the caret.
+    function gridCols() {
+      return Math.max(1, Math.floor(grid.width / grid.cellWidth));
+    }
+
+    function pageStep() {
+      const rowsOnScreen = Math.max(1, Math.floor(grid.height / grid.cellHeight));
+      return Math.max(1, (rowsOnScreen - 1) * gridCols());
+    }
+
+    function moveSelection(cells) {
+      if (imagesModel.count === 0) return;
+      const last = imagesModel.count - 1;
+      // With no highlight yet the first arrow press lands on the first cell
+      // (a full row down from a virtual -1 would skip past it)
+      const next = grid.currentIndex < 0 ? 0
+        : Math.max(0, Math.min(last, grid.currentIndex + cells));
+      grid.currentIndex = next;
+      grid.positionViewAtIndex(next, GridView.Contain);
+    }
+
+    // The picked line is kept separate from selectImage so the highlighted
+    // path can be asserted without the Qt.quit() that follows
+    function formatSelection(path) {
+      return "SELECT:" + path;
+    }
+
+    function selectedImageLine() {
+      if (grid.currentIndex < 0) return "";
+      const item = imagesModel.get(grid.currentIndex);
+      return item ? formatSelection(item.path) : "";
+    }
+
+    function selectImage(path) {
+      console.log(formatSelection(path));
+      Qt.quit();
+    }
+
+    function selectCurrent() {
+      if (grid.currentIndex < 0) return false;
+      const item = imagesModel.get(grid.currentIndex);
+      if (!item) return false;
+      selectImage(item.path);
+      return true;
     }
 
     Component.onCompleted: {
@@ -240,6 +291,29 @@ pkgs.writeShellScriptBin "qs-wallpapers" ''
           font.pixelSize: 14
           focus: true
           Keys.onEscapePressed: Qt.quit()
+          // Per-key handlers run before the TextInput's own key handling and
+          // accept the event, so they move the grid instead of the text caret.
+          // Left/Right stay with the caret unless Ctrl is held, which steps the
+          // highlight by one cell instead.
+          Keys.onDownPressed: win.moveSelection(win.gridCols())
+          Keys.onUpPressed: win.moveSelection(-win.gridCols())
+          Keys.onRightPressed: (event) => {
+            if (event.modifiers & Qt.ControlModifier) win.moveSelection(1);
+            else event.accepted = false;
+          }
+          Keys.onLeftPressed: (event) => {
+            if (event.modifiers & Qt.ControlModifier) win.moveSelection(-1);
+            else event.accepted = false;
+          }
+          Keys.onReturnPressed: win.selectCurrent()
+          Keys.onEnterPressed: win.selectCurrent()
+          Keys.onPressed: (event) => {
+            // PageUp/PageDown have no dedicated Keys handler
+            if (event.key === Qt.Key_PageDown) win.moveSelection(win.pageStep());
+            else if (event.key === Qt.Key_PageUp) win.moveSelection(-win.pageStep());
+            else return;
+            event.accepted = true;
+          }
           onTextChanged: {
             win.searchQuery = text;
             // Filter then sort by name inside populateModel
@@ -282,8 +356,7 @@ pkgs.writeShellScriptBin "qs-wallpapers" ''
       anchors.bottomMargin: 8
       model: imagesModel
       interactive: true
-      focus: true
-      Keys.onEscapePressed: Qt.quit()
+      // The search field owns the focus; currentIndex is driven from there
       cellWidth: thumbSize + (cellPadding * 2)
       cellHeight: thumbSize + (cellPadding * 2) + 18
       boundsBehavior: Flickable.StopAtBounds
@@ -291,6 +364,7 @@ pkgs.writeShellScriptBin "qs-wallpapers" ''
       flow: GridView.FlowLeftToRight
 
       delegate: Item {
+        id: thumbnail
         width: grid.cellWidth
         height: grid.cellHeight
         Component.onCompleted: {
@@ -310,7 +384,7 @@ pkgs.writeShellScriptBin "qs-wallpapers" ''
             height: thumbSize
             color: "transparent"
             radius: 10
-            border.width: 0
+            border.width: grid.currentItem === thumbnail || mouse.containsMouse ? 2 : 0
             border.color: "#66ccff"
             clip: true
 
@@ -336,9 +410,7 @@ pkgs.writeShellScriptBin "qs-wallpapers" ''
               id: mouse
               anchors.fill: parent
               hoverEnabled: true
-              onEntered: parent.border.width = 2
-              onExited: parent.border.width = 0
-              onClicked: { parent.border.width = 2; console.log("SELECT:" + path); Qt.quit(); }
+              onClicked: win.selectImage(model.path)
             }
           }
 

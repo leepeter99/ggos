@@ -3,6 +3,7 @@
 > ** ✨ A comprehensive history of changes, improvements, and updates to
 > GGOS**
 # 🚀 **Current Release - GGOS v2.6.5**
+- Quickshell: restored keyboard navigation in keybinds search and both wallpaper pickers, and added arrow-key match navigation to the cheatsheets and docs viewers. `nix flake check` runs QML regression tests for these tools.
 - Codex now uses upstream releases via `sadjow/codex-cli-nix` on both hosts; the nixpkgs entries remain commented for rollback
 - Overlays: dropped `typescript-language-server` (pnpmDeps hash) and `obs-move-transition`
   (`-Werror`) fixes, both fixed upstream; `overlays.nix` now only provides `cortex`
