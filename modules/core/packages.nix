@@ -102,6 +102,8 @@ in {
       # gearlever # Manage / run Appimages
       icu # dep for gearlever
       gimp # Great Photo Editor
+      glab # GitLab CLI
+      glab-tui # Terminal UI for GitLab
       gnumake # Needed for emacs
       gpu-screen-recorder # needed for noctalia-shell
       power-profiles-daemon # needed for noctalia-shell power cycle
