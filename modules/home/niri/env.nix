@@ -16,6 +16,7 @@ in {
         GDK_SCALE "1"
         QT_SCALE_FACTOR "1"
         EDITOR "nvim"
+        KEYBINDS_MODE "niri"
         TERMINAL "${terminal}"
         XDG_TERMINAL_EMULATOR "${terminal}"
     }

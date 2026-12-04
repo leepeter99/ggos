@@ -43,10 +43,11 @@ in
     cp ${thumbnail} fixtures/thumb.png
 
     python3 ${./extract-qml.py} ${scripts}/qs-keybinds.nix qml/keybinds.qml \
-      --define 'WINDOW_TITLE_PLACEHOLDER=Hyprland Keybinds' \
+      --define 'WINDOW_TITLE_PLACEHOLDER=Niri Keybinds' \
       --define PERF_BOOL_PLACEHOLDER=false \
       --define AUTO_QUIT_BOOL_PLACEHOLDER=false \
-      --define MODE_PLACEHOLDER=hyprland \
+      --define MODE_PLACEHOLDER=niri \
+      --define COMPOSITOR_PLACEHOLDER=niri \
       --define MODE_AVAILABLE_PLACEHOLDER=true \
       --define "JSON_FILE_PLACEHOLDER=$PWD/fixtures/keybinds.json"
 

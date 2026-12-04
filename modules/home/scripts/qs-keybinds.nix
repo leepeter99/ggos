@@ -11,7 +11,8 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
   Usage: qs-keybinds [options]
 
   Options:
-    -m MODE  Mode to display (hyprland|emacs|kitty|wezterm|ghostty|yazi) (default: hyprland)
+  -m MODE  Mode to display (hyprland|niri|emacs|kitty|wezterm|ghostty|yazi)
+           Defaults to KEYBINDS_MODE, or hyprland if unset.
     -h       Show this help
   EOF
     }
@@ -42,9 +43,14 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
     done
 
     # Validate mode
-    if [[ "$MODE" != "hyprland" && "$MODE" != "emacs" && "$MODE" != "kitty" && "$MODE" != "wezterm" && "$MODE" != "ghostty" && "$MODE" != "yazi" ]]; then
-      echo "Error: Invalid mode '$MODE'. Use 'hyprland', 'emacs', 'kitty', 'wezterm', 'ghostty', or 'yazi'" >&2
-      exit 1
+    case "$MODE" in
+      hyprland|niri|emacs|kitty|wezterm|ghostty|yazi) ;;
+      *) echo "Error: Invalid mode '$MODE'. Use --help (-h) for available modes." >&2; exit 1 ;;
+    esac
+
+    COMPOSITOR=hyprland
+    if [[ "$MODE" == niri || "''${KEYBINDS_MODE:-}" == niri && "$MODE" != hyprland ]]; then
+      COMPOSITOR=niri
     fi
 
     # Perf timing helpers
@@ -110,6 +116,7 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
     # Get window title based on mode
     case "$MODE" in
       hyprland) WINDOW_TITLE="Hyprland Keybinds" ;;
+      niri) WINDOW_TITLE="Niri Keybinds" ;;
       emacs) WINDOW_TITLE="Emacs Leader Keybinds" ;;
       kitty) WINDOW_TITLE="Kitty Configuration" ;;
       wezterm) WINDOW_TITLE="WezTerm Configuration" ;;
@@ -142,6 +149,7 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
     property int rowHeight: 48  // Delegate height, also used as the keyboard page step
     property string searchQuery: ""
     property string selectedMode: "MODE_PLACEHOLDER"
+    property string compositor: "COMPOSITOR_PLACEHOLDER"
     property string selectedCategory: "all"
     property string selectedSubMode: "all"  // For app-specific sub-categories
     property bool modeAvailable: MODE_AVAILABLE_PLACEHOLDER
@@ -452,23 +460,23 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
             spacing: 8
 
             Button {
-              text: "Hyprland"
+              text: win.compositor === "niri" ? "Niri" : "Hyprland"
               width: 120
               height: 36
               background: Rectangle {
-                color: selectedMode === "hyprland" ? "#66ccff" : "#444444"
+                color: selectedMode === win.compositor ? "#66ccff" : "#444444"
                 radius: 6
                 border.width: 1
                 border.color: "#66ccff"
               }
               contentItem: Text {
                 text: parent.text
-                color: selectedMode === "hyprland" ? "#000000" : "#ffffff"
+                color: selectedMode === win.compositor ? "#000000" : "#ffffff"
                 font.pixelSize: 14
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
               }
-              onClicked: { console.log("MODE:hyprland"); Qt.quit(); }
+              onClicked: { console.log("MODE:" + win.compositor); Qt.quit(); }
             }
 
             Button {
@@ -847,6 +855,7 @@ pkgs.writeShellScriptBin "qs-keybinds" ''
     ${pkgs.gnused}/bin/sed -i "s/PERF_BOOL_PLACEHOLDER/$PERF_BOOL/g" "$qml"
     ${pkgs.gnused}/bin/sed -i "s/AUTO_QUIT_BOOL_PLACEHOLDER/$AUTO_QUIT_BOOL/g" "$qml"
     ${pkgs.gnused}/bin/sed -i "s/MODE_PLACEHOLDER/$MODE/g" "$qml"
+    ${pkgs.gnused}/bin/sed -i "s/COMPOSITOR_PLACEHOLDER/$COMPOSITOR/g" "$qml"
     ${pkgs.gnused}/bin/sed -i "s|JSON_FILE_PLACEHOLDER|$json|g" "$qml"
     ${pkgs.gnused}/bin/sed -i "s/MODE_AVAILABLE_PLACEHOLDER/$(emit_bool \"$MODE_AVAILABLE\")/g" "$qml"
 

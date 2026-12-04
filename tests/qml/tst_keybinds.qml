@@ -50,6 +50,11 @@ TestCase {
 
     function test_01_loadsAndStartsUnselected() {
         const t = openLoaded();
+        compare(t.win.title, "Niri Keybinds");
+        const niriButtons = collect(t.win.contentItem, function(o) {
+            return o.text === "Niri" && typeof o.clicked === "function";
+        }, []);
+        compare(niriButtons.length, 1);
         compare(t.view.count, 60);
         compare(t.view.currentIndex, -1, "nothing is highlighted on open");
         verify(t.view.height > 0, "list height: " + t.view.height);
