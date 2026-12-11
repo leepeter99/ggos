@@ -78,8 +78,8 @@ in {
 
   environment.systemPackages = with pkgs;
     [
-      awww
-      synfetch
+      awww # Set Wayland wallpapers with animated transitions
+      synfetch # Print a terminal summary of the OS, desktop, and hardware
     ]
     ++ noctaliaPkgs
     ++ [
@@ -91,9 +91,11 @@ in {
       cliphist # Clipboard manager using rofi menu
       cmatrix # Matrix Movie Effect In Terminal
       cowsay # Great Fun Terminal Program
-      diskwatch
+      delta # Highlight Git diffs with word-level changes
+      diskwatch # Inspect disk health and I/O activity in the terminal
       docker-compose # Allows Controlling Docker From A Single File
       duf # Utility For Viewing Disk Usage In Terminal
+      dust # Show which files and directories occupy the most disk space
       dysk # Disk space util nice formattting
       eza # Beautiful ls Replacement
       ffmpeg # Terminal Video / Audio Editing
@@ -121,7 +123,7 @@ in {
       mpv # Incredible Video Player
       ncdu # Disk Usage Analyzer With Ncurses Interface
       netscanner # find devices on network
-      netwatch
+      netwatch # Monitor network activity and diagnose connections in real time
       nixfmt # Nix Formatter
       nwg-displays # configure monitor configs via GUI
       nwg-drawer # Application launcher for wayland
@@ -138,7 +140,7 @@ in {
       ripgrep # Improved Grep
       sqlite # needed for emaacs
       socat # Needed For Screenshots
-      syswatch
+      syswatch # Inspect system health and resource usage in the terminal
       unrar # Tool For Handling .rar Files
       unzip # Tool For Handling .zip Files
       usbutils # Good Tools For USB Devices
@@ -147,6 +149,7 @@ in {
       v4l-utils # Used For Things Like OBS Virtual Camera
       waybar # waybar
       waypaper # Change wallpaper
+      watchexec # Rerun a command when watched files change
       wget # Tool For Fetching Files With Links
       ytmdl # Tool For Downloading Audio From YouTube
       zenith # like htop but more
@@ -163,6 +166,7 @@ in {
       haskell-language-server # Haskell Language Server
       hlint # Haskell Linter
       httpie # HTTP Client
+      hyperfine # Benchmark commands over repeated runs and compare timings
       incus # Incus UI agent connect to server
       postman # For API Development
       rustup # For Rust Toolchain

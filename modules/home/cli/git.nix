@@ -12,6 +12,7 @@ in {
       };
 
       # FOSS-friendly settings
+      core.pager = "delta";
       push.default = "simple"; # Match modern push behavior
       credential.helper = "cache --timeout=7200";
       init.defaultBranch = "main"; # Set default new branches to 'main'
