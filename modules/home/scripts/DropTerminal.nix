@@ -83,7 +83,7 @@ pkgs.writeShellScriptBin "DropTerminal" ''
     local addr="$1"
     local is_float=$(hyprjson clients | ${pkgs.jq}/bin/jq -r --arg ADDR "$addr" '.[] | select(.address == $ADDR) | .floating // false')
     if [ "$is_float" != "true" ]; then
-      hyprctl dispatch togglefloating "address:$addr" >/dev/null 2>&1 || true
+      hyprctl dispatch "hl.dsp.window.float({ window = 'address:$addr' })" >/dev/null 2>&1 || true
       sleep 0.02
     fi
   }
@@ -110,18 +110,18 @@ pkgs.writeShellScriptBin "DropTerminal" ''
     local step_y=$(((target_y - start_y) / SLIDE_STEPS))
 
     # Move window to start position instantly (off-screen)
-    hyprctl dispatch movewindowpixel "exact $target_x $start_y,address:$addr" >/dev/null 2>&1
+    hyprctl dispatch "hl.dsp.window.move({ x = $target_x, y = $start_y, window = 'address:$addr' })" >/dev/null 2>&1
     sleep 0.05
 
     # Animate slide down
     for i in $(seq 1 $SLIDE_STEPS); do
       local current_y=$((start_y + (step_y * i)))
-      hyprctl dispatch movewindowpixel "exact $target_x $current_y,address:$addr" >/dev/null 2>&1
+      hyprctl dispatch "hl.dsp.window.move({ x = $target_x, y = $current_y, window = 'address:$addr' })" >/dev/null 2>&1
       sleep 0.03
     done
 
     # Ensure final position is exact
-    hyprctl dispatch movewindowpixel "exact $target_x $target_y,address:$addr" >/dev/null 2>&1
+    hyprctl dispatch "hl.dsp.window.move({ x = $target_x, y = $target_y, window = 'address:$addr' })" >/dev/null 2>&1
   }
 
   # Function to animate window slide up (hide)
@@ -148,7 +148,7 @@ pkgs.writeShellScriptBin "DropTerminal" ''
     # Animate slide up
     for i in $(seq 1 $SLIDE_STEPS); do
       local current_y=$((start_y - (step_y * i)))
-      hyprctl dispatch movewindowpixel "exact $start_x $current_y,address:$addr" >/dev/null 2>&1
+      hyprctl dispatch "hl.dsp.window.move({ x = $start_x, y = $current_y, window = 'address:$addr' })" >/dev/null 2>&1
       sleep 0.03
     done
 
@@ -255,7 +255,7 @@ pkgs.writeShellScriptBin "DropTerminal" ''
   # Function to get stored terminal address
   get_terminal_address() {
     if [ -f "$ADDR_FILE" ] && [ -s "$ADDR_FILE" ]; then
-      cut -d' ' -f1 "$ADDR_FILE"
+      awk '$1 ~ /^0x[[:xdigit:]]+$/ {print $1; exit}' "$ADDR_FILE"
     fi
   }
 
@@ -328,7 +328,9 @@ pkgs.writeShellScriptBin "DropTerminal" ''
     esac
 
     # Launch in scratchpad to avoid visible spawn; size will be enforced after detection
-    hyprctl dispatch exec "[float; workspace $SPECIAL_WS silent] $spawn_cmd" >/dev/null 2>&1 || true
+    local quoted_cmd
+    quoted_cmd=$(printf '%s' "$spawn_cmd" | ${pkgs.jq}/bin/jq -Rs .)
+    hyprctl dispatch "hl.dsp.exec_cmd($quoted_cmd, { float = true, workspace = '$SPECIAL_WS silent' })" >/dev/null 2>&1 || true
 
     # Wait for the new window with our unique class/title (up to ~3s)
     local new_addr=""
@@ -345,9 +347,9 @@ pkgs.writeShellScriptBin "DropTerminal" ''
       debug_echo "Terminal created with address: $new_addr in special workspace on monitor $monitor_name"
 
       # Ensure scratchpad placement (in case exec flags were ignored)
-      hyprctl dispatch movetoworkspacesilent "$SPECIAL_WS,address:$new_addr" >/dev/null 2>&1 || true
+      hyprctl dispatch "hl.dsp.window.move({ workspace = '$SPECIAL_WS', follow = false, window = 'address:$new_addr' })" >/dev/null 2>&1 || true
       ensure_floating "$new_addr"
-      hyprctl dispatch resizewindowpixel "exact $width $height,address:$new_addr" >/dev/null 2>&1 || true
+      hyprctl dispatch "hl.dsp.window.resize({ x = $width, y = $height, window = 'address:$new_addr' })" >/dev/null 2>&1 || true
 
       if [ "$SPAWN_ONLY" = true ]; then
         # Keep it hidden for startup preload
@@ -356,10 +358,10 @@ pkgs.writeShellScriptBin "DropTerminal" ''
       fi
 
       # Bring to current workspace and set up geometry/animation
-      hyprctl dispatch movetoworkspacesilent "$CURRENT_WS,address:$new_addr"
+      hyprctl dispatch "hl.dsp.window.move({ workspace = '$CURRENT_WS', follow = false, window = 'address:$new_addr' })"
       ensure_floating "$new_addr"
-      hyprctl dispatch pin "address:$new_addr"
-      hyprctl dispatch resizewindowpixel "exact $width $height,address:$new_addr"
+      hyprctl dispatch "hl.dsp.window.pin({ window = 'address:$new_addr' })"
+      hyprctl dispatch "hl.dsp.window.resize({ x = $width, y = $height, window = 'address:$new_addr' })"
       animate_slide_down "$new_addr" "$target_x" "$target_y" "$width" "$height"
 
       return 0
@@ -390,8 +392,8 @@ pkgs.writeShellScriptBin "DropTerminal" ''
         monitor_name="fallback-monitor"
       fi
       # Move and resize window
-      hyprctl dispatch movewindowpixel "exact $target_x $target_y,address:$TERMINAL_ADDR"
-      hyprctl dispatch resizewindowpixel "exact $width $height,address:$TERMINAL_ADDR"
+      hyprctl dispatch "hl.dsp.window.move({ x = $target_x, y = $target_y, window = 'address:$TERMINAL_ADDR' })"
+      hyprctl dispatch "hl.dsp.window.resize({ x = $width, y = $height, window = 'address:$TERMINAL_ADDR' })"
       # Update ADDR_FILE
       echo "$TERMINAL_ADDR $monitor_name" >"$ADDR_FILE"
     fi
@@ -412,15 +414,15 @@ pkgs.writeShellScriptBin "DropTerminal" ''
       fi
 
       # Use movetoworkspacesilent to avoid affecting workspace history
-      hyprctl dispatch movetoworkspacesilent "$CURRENT_WS,address:$TERMINAL_ADDR"
+      hyprctl dispatch "hl.dsp.window.move({ workspace = '$CURRENT_WS', follow = false, window = 'address:$TERMINAL_ADDR' })"
       ensure_floating "$TERMINAL_ADDR"
-      hyprctl dispatch pin "address:$TERMINAL_ADDR"
+      hyprctl dispatch "hl.dsp.window.pin({ window = 'address:$TERMINAL_ADDR' })"
 
       # Set size and animate slide down
-      hyprctl dispatch resizewindowpixel "exact $width $height,address:$TERMINAL_ADDR"
+      hyprctl dispatch "hl.dsp.window.resize({ x = $width, y = $height, window = 'address:$TERMINAL_ADDR' })"
       animate_slide_down "$TERMINAL_ADDR" "$target_x" "$target_y" "$width" "$height"
 
-      hyprctl dispatch focuswindow "address:$TERMINAL_ADDR"
+      hyprctl dispatch "hl.dsp.focus({ window = 'address:$TERMINAL_ADDR' })"
     else
       debug_echo "Hiding terminal to scratchpad with slide up animation"
 
@@ -439,12 +441,12 @@ pkgs.writeShellScriptBin "DropTerminal" ''
 
         # Small delay then move to special workspace and unpin
         sleep 0.1
-        hyprctl dispatch pin "address:$TERMINAL_ADDR" # Unpin (toggle)
-        hyprctl dispatch movetoworkspacesilent "$SPECIAL_WS,address:$TERMINAL_ADDR"
+        hyprctl dispatch "hl.dsp.window.pin({ window = 'address:$TERMINAL_ADDR' })" # Unpin (toggle)
+        hyprctl dispatch "hl.dsp.window.move({ workspace = '$SPECIAL_WS', follow = false, window = 'address:$TERMINAL_ADDR' })"
       else
         debug_echo "Could not get window geometry, moving to scratchpad without animation"
-        hyprctl dispatch pin "address:$TERMINAL_ADDR"
-        hyprctl dispatch movetoworkspacesilent "$SPECIAL_WS,address:$TERMINAL_ADDR"
+        hyprctl dispatch "hl.dsp.window.pin({ window = 'address:$TERMINAL_ADDR' })"
+        hyprctl dispatch "hl.dsp.window.move({ workspace = '$SPECIAL_WS', follow = false, window = 'address:$TERMINAL_ADDR' })"
       fi
     fi
   else
@@ -452,7 +454,7 @@ pkgs.writeShellScriptBin "DropTerminal" ''
     if spawn_terminal; then
       TERMINAL_ADDR=$(get_terminal_address)
       if [ "$SPAWN_ONLY" = false ] && [ -n "$TERMINAL_ADDR" ]; then
-        hyprctl dispatch focuswindow "address:$TERMINAL_ADDR"
+        hyprctl dispatch "hl.dsp.focus({ window = 'address:$TERMINAL_ADDR' })"
       fi
     fi
   fi

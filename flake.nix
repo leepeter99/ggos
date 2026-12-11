@@ -99,8 +99,18 @@
       vm = mkNixosConfig "vm";
     };
 
-    checks.${system}.qs-qml = import ./tests/qml {
+    checks.${system} = let
       pkgs = nixpkgs.legacyPackages.${system};
+      hm = inputs.self.nixosConfigurations.${profile}.config.home-manager.users.${username};
+    in {
+      qs-qml = import ./tests/qml {inherit pkgs;};
+      hyprland-config = pkgs.runCommand "ggos-hyprland-config" {} ''
+        export XDG_RUNTIME_DIR="$TMPDIR/runtime"
+        mkdir -m 700 "$XDG_RUNTIME_DIR"
+        ${hm.wayland.windowManager.hyprland.package}/bin/Hyprland --verify-config \
+          --config ${hm.xdg.configFile."hypr/hyprland.lua".source}
+        touch "$out"
+      '';
     };
 
     devShells.${system} = {

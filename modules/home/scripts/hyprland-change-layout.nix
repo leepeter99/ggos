@@ -25,40 +25,30 @@ pkgs.writeShellScriptBin "hyprland-change-layout" ''
   set_layout() {
     local target="$1"
 
-    ${pkgs.hyprland}/bin/hyprctl keyword general:layout "$target"
-    ${pkgs.hyprland}/bin/hyprctl keyword unbind SUPER,J || true
-    ${pkgs.hyprland}/bin/hyprctl keyword unbind SUPER,K || true
-    ${pkgs.hyprland}/bin/hyprctl keyword unbind SUPER,O || true
-    ${pkgs.hyprland}/bin/hyprctl keyword unbind SUPER_SHIFT,M || true
-
     case "$target" in
-    "dwindle")
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,J,cyclenext
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,K,cyclenext,prev
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,O,layoutmsg,togglesplit
-      ${pkgs.libnotify}/bin/notify-send -e -u low -i "$notif" " Dwindle Layout"
-      ;;
-    "master")
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,J,layoutmsg,cyclenext
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,K,layoutmsg,cycleprev
-      ${pkgs.libnotify}/bin/notify-send -e -u low -i "$notif" " Master Layout"
-      ;;
-    "scrolling")
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,J,cyclenext
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,K,cyclenext,prev
-      ${pkgs.libnotify}/bin/notify-send -e -u low -i "$notif" " Scrolling Layout"
-      ;;
-    "monocle")
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,J,layoutmsg,cyclenext
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER,K,layoutmsg,cycleprev
-      ${pkgs.hyprland}/bin/hyprctl keyword bind SUPER_SHIFT,M,layoutmsg,swapnext
-      ${pkgs.libnotify}/bin/notify-send -e -u low -i "$notif" " Monocle Layout"
-      ;;
-    *)
-      echo "Unknown layout: $target" >&2
-      return 1
-      ;;
+      dwindle|master|scrolling|monocle) ;;
+      *) echo "Unknown layout: $target" >&2; return 1 ;;
     esac
+
+    ${pkgs.hyprland}/bin/hyprctl eval "
+      local layout = '$target'
+      hl.config({ general = { layout = layout } })
+      for _, key in ipairs({'SUPER + J', 'SUPER + K', 'SUPER + O', 'SUPER + SHIFT + M'}) do
+        hl.unbind(key)
+      end
+      if layout == 'master' or layout == 'monocle' then
+        hl.bind('SUPER + J', hl.dsp.layout('cyclenext'))
+        hl.bind('SUPER + K', hl.dsp.layout('cycleprev'))
+      else
+        hl.bind('SUPER + J', hl.dsp.window.cycle_next())
+        hl.bind('SUPER + K', hl.dsp.window.cycle_next({ next = false }))
+      end
+      if layout == 'dwindle' then
+        hl.bind('SUPER + O', hl.dsp.layout('togglesplit'))
+      elseif layout == 'monocle' then
+        hl.bind('SUPER + SHIFT + M', hl.dsp.layout('swapnext'))
+      end"
+    ${pkgs.libnotify}/bin/notify-send -e -u low -i "$notif" "''${target^} Layout"
   }
 
   current="$(get_layout)"

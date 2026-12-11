@@ -27,16 +27,11 @@
 
   # Python development tools are included by default
 
-  # Hyprland Settings
-  # Examples:
-  # extraMonitorSettings = "monitor = Virtual-1,1920x1080@60,auto,1";
-  # extraMonitorSettings = "monitor = HDMI-A-1,1920x1080@60,auto,1";
-  # You can configure multiple monitors.
-  # Inside the quotes, create a new line for each monitor.
-  extraMonitorSettings = "
-    monitor=DP-1,2560x1440@59.95,1440x412,1.0
-    monitor=HDMI-A-1,2560x1440@59.95,0x0,1.0
-    monitor=HDMI-A-1,transform,1";
+  # Hyprland monitors, in addition to the automatic fallback.
+  extraMonitorSettings = [
+    { output = "DP-1"; mode = "2560x1440@59.95"; position = "1440x412"; scale = 1; }
+    { output = "HDMI-A-1"; mode = "2560x1440@59.95"; position = "0x0"; scale = 1; transform = 1; }
+  ];
 
   # Niri output (monitor) layout in KDL. Mirrors extraMonitorSettings above.
   # Leave as "" to let niri auto-detect. transform "90" == hyprland transform,1.

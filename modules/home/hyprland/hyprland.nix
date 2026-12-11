@@ -7,10 +7,8 @@
   ...
 }: let
   vars = import ../../../hosts/${host}/variables.nix;
-  extraMonitorSettings = vars.extraMonitorSettings or "";
   keyboardLayout = vars.keyboardLayout or "us";
   keyboardVariant = vars.keyboardVariant or "";
-  stylixImage = vars.stylixImage or null;
 
   # Treat only known US-based variants as implying layout = "us".
   usVariants = ["dvorak" "colemak" "workman" "intl" "us-intl" "altgr-intl"];
@@ -70,7 +68,7 @@ in {
   };
   wayland.windowManager.hyprland = {
     enable = true;
-    configType = "hyprlang";
+    configType = "lua";
     package = pkgs.hyprland;
     systemd = {
       enable = true;
@@ -80,14 +78,37 @@ in {
     xwayland = {
       enable = true;
     };
-    settings = {
+    settings.monitor =
+      [
+        {
+          output = "";
+          mode = "preferred";
+          position = "auto";
+          scale = "auto";
+        }
+      ]
+      ++ lib.optional (profile == "vm") {
+        output = "Virtual-1";
+        mode = "1920x1080@60";
+        position = "auto";
+        scale = 1;
+      }
+      ++ (vars.extraMonitorSettings or []);
+    settings.gesture = {
+      fingers = 3;
+      direction = "horizontal";
+      action = "workspace";
+    };
+    settings.workspace_rule = {
+      workspace = "special:special";
+      gaps_in = 8;
+      gaps_out = 80;
+    };
+    settings.config = {
       input =
         {
           kb_layout = hyprKbLayout;
-          kb_options = [
-            "grp:alt_caps_toggle"
-            "caps:super"
-          ];
+          kb_options = "grp:alt_caps_toggle,caps:super";
           numlock_by_default = true;
           repeat_delay = 300;
           follow_mouse = 1;
@@ -102,7 +123,6 @@ in {
         // lib.optionalAttrs (hyprKbVariant != "") {kb_variant = hyprKbVariant;};
 
       gestures = {
-        gesture = ["3, horizontal, workspace"];
         workspace_swipe_distance = 500;
         workspace_swipe_invert = true;
         workspace_swipe_min_speed_to_force = 30;
@@ -110,7 +130,6 @@ in {
         workspace_swipe_create_new = true;
         workspace_swipe_forever = true;
       };
-      "$modifier" = "SUPER";
 
       scrolling = {
         column_width = 0.80;
@@ -119,20 +138,21 @@ in {
         follow_focus = true;
       };
 
-      monocle = {};
-
       general = {
         layout = "dwindle";
         gaps_in = 6;
         gaps_out = 8;
         border_size = 2;
         resize_on_border = true;
-        "col.active_border" = "rgb(${config.lib.stylix.colors.base08}) rgb(${config.lib.stylix.colors.base0C}) 45deg";
-        "col.inactive_border" = "rgb(${config.lib.stylix.colors.base01})";
+        col.active_border = {
+          colors = ["rgb(${config.lib.stylix.colors.base08})" "rgb(${config.lib.stylix.colors.base0C})"];
+          angle = 45;
+        };
+        col.inactive_border = "rgb(${config.lib.stylix.colors.base01})";
       };
 
+      layers.layers_hog_keyboard_focus = true;
       misc = {
-        layers_hog_keyboard_focus = true;
         initial_workspace_tracking = 0;
         mouse_move_enables_dpms = true;
         key_press_enables_dpms = true;
@@ -157,7 +177,6 @@ in {
         default_split_ratio = 1.0;
         split_bias = 0;
         precise_mouse_move = false;
-        special_scale_factor = 0.8;
       };
 
       decoration = {
@@ -215,14 +234,5 @@ in {
         force_zero_scaling = true;
       };
     };
-
-    extraConfig = ''
-      monitor=,preferred,auto,auto
-      ${lib.optionalString (profile == "vm") "monitor=Virtual-1,1920x1080@60,auto,1"}
-      ${extraMonitorSettings}
-      # To enable blur on waybar uncomment the line below
-      # Thanks to SchotjeChrisman
-      #layerrule = blur,waybar
-    '';
   };
 }

@@ -1,7 +1,12 @@
-{...}: {
+{inputs, ...}: {
   nixpkgs.overlays = [
     (final: prev: {
       cortex = final.callPackage ../../pkgs/cortex {};
+
+      # codex-cli-nix still names its Linux zlib dependency "libz".
+      codex-upstream =
+        inputs.codex.packages.${final.stdenv.hostPlatform.system}.default.override
+        (args: final.lib.optionalAttrs (args ? libz) {libz = final.zlib;});
 
       # nixpkgs' cargo-setup-hook exports ZSTD_SYS_USE_PKG_CONFIG=1 for every
       # Rust build, which makes zstd-sys probe pkg-config. The syswatch package

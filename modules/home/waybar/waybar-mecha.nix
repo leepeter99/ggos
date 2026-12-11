@@ -68,8 +68,8 @@ in {
         ];
 
         "hyprland/workspaces" = {
-          on-scroll-up = "hyprctl dispatch workspace -1";
-          on-scroll-down = "hyprctl dispatch workspace +1";
+          on-scroll-up = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"-1\" })'";
+          on-scroll-down = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"+1\" })'";
           persistent-workspaces = {
             "1" = [];
             "2" = [];

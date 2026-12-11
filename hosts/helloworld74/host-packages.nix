@@ -10,7 +10,7 @@
       inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
       # Upstream Codex. For the nixpkgs build, comment this, uncomment
       # `codex` below, and comment the input in flake.nix.
-      inputs.codex.packages.${pkgs.stdenv.hostPlatform.system}.default
+      pkgs.codex-upstream
     ]
     ++ (with pkgs; [
       # claude-code

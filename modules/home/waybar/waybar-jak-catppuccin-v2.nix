@@ -500,8 +500,8 @@ in {
           "sort-by-number" = true;
           "show-special" = false;
           "on-click" = "activate";
-          "on-scroll-up" = "hyprctl dispatch workspace e+1";
-          "on-scroll-down" = "hyprctl dispatch workspace e-1";
+          "on-scroll-up" = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'";
+          "on-scroll-down" = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'";
           "persistent-workspaces" = {
             "*" = 5;
           };
@@ -838,7 +838,7 @@ in {
         };
         "custom/quit" = {
           format = "󰗼";
-          "on-click" = "hyprctl dispatch exit";
+          "on-click" = "hyprctl dispatch 'hl.dsp.exit()'";
           tooltip = true;
           "tooltip-format" = "Left Click: Exit Hyprland";
         };

@@ -303,8 +303,8 @@ in
             ${pkgs.hyprland}/bin/hyprctl -j clients >"$clients_json" 2>/dev/null || true
             addr=$(${pkgs.python3}/bin/python3 -c 'import json,sys; target_pid=int(sys.argv[1]); clients=json.load(open(sys.argv[2], "r", encoding="utf-8")); print(next((c.get("address", "") for c in clients if c.get("pid")==target_pid and c.get("title")=="qs-wlogout"), ""))' "$qml_pid" "$clients_json" 2>/dev/null || true)
             if [ -n "$addr" ]; then
-              ${pkgs.hyprland}/bin/hyprctl dispatch setfloating "address:$addr" >/dev/null 2>&1 || true
-              ${pkgs.hyprland}/bin/hyprctl dispatch centerwindow "address:$addr" >/dev/null 2>&1 || true
+              ${pkgs.hyprland}/bin/hyprctl dispatch "hl.dsp.window.float({ window = 'address:$addr', action = 'enable' })" >/dev/null 2>&1 || true
+              ${pkgs.hyprland}/bin/hyprctl dispatch "hl.dsp.window.center({ window = 'address:$addr' })" >/dev/null 2>&1 || true
               break
             fi
             ${pkgs.coreutils}/bin/sleep 0.05
@@ -327,7 +327,7 @@ in
 
       case "$action" in
         lock) exec loginctl lock-session ;;
-        logout) exec hyprctl dispatch exit ;;
+        logout) exec hyprctl dispatch 'hl.dsp.exit()' ;;
         suspend|hibernate|reboot) exec systemctl "$action" ;;
         shutdown) exec systemctl poweroff ;;
         *) exit 1 ;;

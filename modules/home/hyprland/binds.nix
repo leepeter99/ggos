@@ -1,182 +1,147 @@
-{host, ...}: let
-  vars = import ../../../hosts/${host}/variables.nix;
-  inherit
-    (vars)
-    barChoice
-    browser
-    terminal
-    ;
-  # Noctalia-specific bindings (only included when barChoice == "noctalia")
-  noctaliaBind =
-    if barChoice == "noctalia"
-    then [
-      "$modifier,D, Noctalia Launcher, exec, noctalia msg panel-toggle launcher"
-      "$modifier SHIFT,Return, Noctalia Launcher, exec, noctalia msg panel-toggle launcher"
-      "$modifier,N, Noctalia Notifications, exec, noctalia msg panel-toggle control-center notifications"
-      "$modifier,V, Noctalia Clipboard, exec, noctalia msg panel-toggle clipboard"
-      "$modifier ALT,P, Noctalia Settings, exec, noctalia msg settings-toggle"
-      "$modifier SHIFT,comma, Noctalia Settings, exec, noctalia msg settings-toggle"
-      "$modifier CTRL,L, Noctalia Lock Screen, exec, noctalia msg session lock"
-      "$modifier SHIFT,W, Noctalia Wallpaper, exec, noctalia msg panel-toggle wallpaper"
-      "$modifier,X, Noctalia Power Menu, exec, noctalia msg panel-toggle session"
-      "$modifier,C, Noctalia Control Center, exec, noctalia msg panel-toggle control-center"
-      "$modifier CTRL,R, Noctalia Screenshot Region, exec, noctalia msg screenshot-region"
-      "$modifier SHIFT,R, Restart Noctalia shell, exec, restart.noctalia"
-    ]
-    else [];
-  # Rofi launcher bindings (only included when barChoice != "noctalia")
-  rofiBind =
-    if barChoice != "noctalia"
-    then [
-      "$modifier,D, Rofi Launcher, exec, rofi-launcher"
-      "$modifier SHIFT,Return, Rofi Launcher, exec, rofi-launcher"
-    ]
-    else [];
-  # Rofi clipboard binding (only included when barChoice != "noctalia")
-  rofiClipboardBind =
-    if barChoice != "noctalia"
-    then [
-      "$modifier,V, Clipboard History, exec, cliphist list | rofi -dmenu | cliphist decode | wl-copy"
-    ]
-    else [];
-  # Wallpaper binding (only included when barChoice != "noctalia")
-  wallpaperBind =
-    if barChoice != "noctalia"
-    then [
-      "$modifier SHIFT,W, QS Wallpaper Setter, exec, qs-wallpapers-apply"
-    ]
-    else [];
-in {
-  wayland.windowManager.hyprland.settings = {
-    bindd =
-      noctaliaBind
-      ++ rofiBind
-      ++ rofiClipboardBind
-      ++ wallpaperBind
-      ++ [
-        # ============= WORKSPACE OVERVIEW =============
-        "$modifier CTRL,D, Toggle Dock, exec, dock"
-        "$modifier, TAB, QS Overview, exec, qs ipc -c overview call overview toggle"
-        # ============= TERMINALS =============
-        "$modifier,Return, Terminal, exec, ${terminal}"
-        "$modifier SHIFT,T, Dropdown Terminal, exec, sh -lc 'DropTerminal'"
-        # ============= APPLICATION LAUNCHERS =============
-        "$modifier,B, Brave Browser, exec, brave"
-        "$modifier,G, GIMP, exec, gimp"
-        "$modifier,M, Spotify, exec, spotify"
-        "$modifier,O, OBS Studio, exec, obs"
-        "$modifier,T, Thunar, exec, thunar"
-        "$modifier,W, Web Browser, exec, ${browser}"
-        "$modifier,Y, File Manager, exec, ${terminal} -e yazi"
-        "$modifier,Z, Zoom, exec, zoom-us"
-        "$modifier CTRL,I, Cursor IDE, exec, cursor"
-        # ============= WINDOW UTILITY =============
-        "$modifier,E, Emoji Picker, exec, emopicker9000"
-        "$modifier,K, Keybinds Search Tool, exec, qs-keybinds"
-        "$modifier SHIFT,B, Bluetooth Manager, exec, blueman-manager"
-        "$modifier SHIFT,N, Notification Reset, exec, swaync-client -rs"
-        "$modifier SHIFT,K, Keybinds Search Tool, exec, qs-keybinds"
-        "$modifier ALT,C, Color Picker, exec, hyprpicker -a"
-        "$modifier ALT,M, Audio Control, exec, pavucontrol"
-        "$modifier ALT,W, Web Search, exec, web-search"
-        "$modifier CTRL,C, Cheatsheets Viewer, exec, qs-cheatsheets"
-        # ============= SCREENSHOTS =============
-        "$modifier CTRL,S, Screenshot Output, exec, hyprshot -m output -o $HOME/Pictures/ScreenShots"
-        "$modifier,S, Screenshot, exec, screenshootin"
-        "$modifier SHIFT,S, Screenshot Window, exec, hyprshot -m window -o $HOME/Pictures/ScreenShots"
-        "$modifier ALT,S, Screenshot Region, exec, hyprshot -m region -o $HOME/Pictures/ScreenShots"
-        # ============= WINDOW MANAGEMENT =============
-        "$modifier,Q, Kill Active Window, killactive,"
-        "$modifier,P, Pseudo Tile, pseudo,"
-        "$modifier SHIFT,I, Toggle Split, layoutmsg, togglesplit"
-        "$modifier,F, Maximize, fullscreen,"
-        "$modifier SHIFT,F, Toggle Floating, togglefloating,"
-        "$modifier SHIFT,P, Logout Menu, exec, wlogout"
-        "$modifier ALT,F, Float All Windows, exec, hyprland-float-all"
-        # ============= LAYOUTS =============
-        "$modifier ALT,L, Toggle Layouts, exec, hyprland-change-layout toggle"
-        "$modifier ALT,1, Layout Dwindle, exec, hyprland-change-layout dwindle"
-        "$modifier ALT,2, Layout Master, exec, hyprland-change-layout master"
-        "$modifier ALT,3, Layout Scrolling, exec, hyprland-change-layout scrolling"
-        "$modifier ALT,4, Layout Monocle, exec, hyprland-change-layout monocle"
-        "$modifier SHIFT,C, Exit/Logout of Hyprland, exit,"
-        # ============= WINDOW MOVEMENT (ARROW KEYS) =============
-        "$modifier SHIFT,left, Move Left, movewindow, l"
-        "$modifier SHIFT,right, Move Right, movewindow, r"
-        "$modifier SHIFT,up, Move Up, movewindow, u"
-        "$modifier SHIFT,down, Move Down, movewindow, d"
-        # ============= WINDOW MOVEMENT (VI STYLE) =============
-        "$modifier SHIFT,h, Move Left (VI), movewindow, l"
-        "$modifier SHIFT,l, Move Right (VI), movewindow, r"
-        "$modifier SHIFT,k, Move Up (VI), movewindow, u"
-        "$modifier SHIFT,j, Move Down (VI), movewindow, d"
-        # ============= WINDOW SWAPPING (ARROW KEYS) =============
-        "$modifier ALT, left, Swap Left, swapwindow, l"
-        "$modifier ALT, right, Swap Right, swapwindow, r"
-        "$modifier ALT, up, Swap Up, swapwindow, u"
-        "$modifier ALT, down, Swap Down, swapwindow, d"
-        # ============= WINDOW SWAPPING (VI KEYCODES) =============
-        "$modifier ALT, 43, Swap Left (VI), swapwindow, l"
-        "$modifier ALT, 46, Swap Right (VI), swapwindow, r"
-        "$modifier ALT, 45, Swap Up (VI), swapwindow, u"
-        "$modifier ALT, 44, Swap Down (VI), swapwindow, d"
-        # ============= FOCUS MOVEMENT (ARROW KEYS) =============
-        "$modifier,left, Focus Left, movefocus, l"
-        "$modifier,right, Focus Right, movefocus, r"
-        "$modifier,up, Focus Up, movefocus, u"
-        "$modifier,down, Focus Down, movefocus, d"
-        # ============= FOCUS MOVEMENT (VI STYLE) =============
-        "$modifier,h, Focus Left (VI), movefocus, l"
-        "$modifier,l, Focus Right (VI), movefocus, r"
-        "$modifier,k, Focus Up (VI), movefocus, u"
-        "$modifier,j, Focus Down (VI), movefocus, d"
-        # ============= WORKSPACE SWITCHING (1-10) =============
-        "$modifier,1, Workspace 1, workspace, 1"
-        "$modifier,2, Workspace 2, workspace, 2"
-        "$modifier,3, Workspace 3, workspace, 3"
-        "$modifier,4, Workspace 4, workspace, 4"
-        "$modifier,5, Workspace 5, workspace, 5"
-        "$modifier,6, Workspace 6, workspace, 6"
-        "$modifier,7, Workspace 7, workspace, 7"
-        "$modifier,8, Workspace 8, workspace, 8"
-        "$modifier,9, Workspace 9, workspace, 9"
-        "$modifier,0, Workspace 10, workspace, 10"
-        # ============= MOVE WINDOW TO WORKSPACE (1-10) =============
-        "$modifier SHIFT,SPACE, Move to Special, movetoworkspace, special"
-        "$modifier,SPACE, Toggle Special, togglespecialworkspace"
-        "$modifier SHIFT,1, Move to Workspace 1, movetoworkspace, 1"
-        "$modifier SHIFT,2, Move to Workspace 2, movetoworkspace, 2"
-        "$modifier SHIFT,3, Move to Workspace 3, movetoworkspace, 3"
-        "$modifier SHIFT,4, Move to Workspace 4, movetoworkspace, 4"
-        "$modifier SHIFT,5, Move to Workspace 5, movetoworkspace, 5"
-        "$modifier SHIFT,6, Move to Workspace 6, movetoworkspace, 6"
-        "$modifier SHIFT,7, Move to Workspace 7, movetoworkspace, 7"
-        "$modifier SHIFT,8, Move to Workspace 8, movetoworkspace, 8"
-        "$modifier SHIFT,9, Move to Workspace 9, movetoworkspace, 9"
-        "$modifier SHIFT,0, Move to Workspace 10, movetoworkspace, 10"
-        # ============= WORKSPACE NAVIGATION =============
-        "$modifier CONTROL,right, Next Workspace, workspace, e+1"
-        "$modifier CONTROL,left, Previous Workspace, workspace, e-1"
-        "$modifier,mouse_down, Next Workspace Mouse, workspace, e+1"
-        "$modifier,mouse_up, Previous Workspace Mouse, workspace, e-1"
-        # ============= WINDOW CYCLING =============
-        "ALT,Tab, Cycle Next Window, cyclenext"
-        "ALT,Tab, Bring Active To Top, bringactivetotop"
-        # ============= MEDIA & HARDWARE CONTROLS =============
-        ",XF86AudioRaiseVolume, Volume Up, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"
-        ",XF86AudioLowerVolume, Volume Down, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-        " ,XF86AudioMute, Mute Toggle, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-        ",XF86AudioPlay, Play Pause, exec, playerctl play-pause"
-        ",XF86AudioPause, Play Pause, exec, playerctl play-pause"
-        ",XF86AudioNext, Next Track, exec, playerctl next"
-        ",XF86AudioPrev, Previous Track, exec, playerctl previous"
-        ",XF86MonBrightnessDown, Brightness Down, exec, brightnessctl set 5%-"
-        ",XF86MonBrightnessUp, Brightness Up, exec, brightnessctl set +5%"
-      ];
+{
+  host,
+  lib,
+  ...
+}: let
+  inherit (import ../../../hosts/${host}/variables.nix) barChoice browser terminal;
+  bind = category: keybind: description: dispatcher: {inherit category keybind description dispatcher;};
+  run = category: key: description: command:
+    bind category key description "hl.dsp.exec_cmd(${lib.generators.toLua {} command})";
 
-    bindm = [
-      "$modifier, mouse:272, movewindow"
-      "$modifier, mouse:273, resizewindow"
-    ];
-  };
+  bindings =
+    (
+      if barChoice == "noctalia"
+      then [
+        (run "launcher" "SUPER + D" "Noctalia Launcher" "noctalia msg panel-toggle launcher")
+        (run "launcher" "SUPER + SHIFT + Return" "Noctalia Launcher" "noctalia msg panel-toggle launcher")
+        (run "app" "SUPER + N" "Noctalia Notifications" "noctalia msg panel-toggle control-center notifications")
+        (run "app" "SUPER + V" "Noctalia Clipboard" "noctalia msg panel-toggle clipboard")
+        (run "app" "SUPER + ALT + P" "Noctalia Settings" "noctalia msg settings-toggle")
+        (run "app" "SUPER + SHIFT + comma" "Noctalia Settings" "noctalia msg settings-toggle")
+        (run "app" "SUPER + CTRL + L" "Noctalia Lock Screen" "noctalia msg session lock")
+        (run "wallpaper" "SUPER + SHIFT + W" "Noctalia Wallpaper" "noctalia msg panel-toggle wallpaper")
+        (run "launcher" "SUPER + X" "Noctalia Power Menu" "noctalia msg panel-toggle session")
+        (run "app" "SUPER + C" "Noctalia Control Center" "noctalia msg panel-toggle control-center")
+        (run "screenshot" "SUPER + CTRL + R" "Noctalia Screenshot Region" "noctalia msg screenshot-region")
+        (run "app" "SUPER + SHIFT + R" "Restart Noctalia shell" "restart.noctalia")
+      ]
+      else [
+        (run "launcher" "SUPER + D" "Rofi Launcher" "rofi-launcher")
+        (run "launcher" "SUPER + SHIFT + Return" "Rofi Launcher" "rofi-launcher")
+        (run "app" "SUPER + V" "Clipboard History" "cliphist list | rofi -dmenu | cliphist decode | wl-copy")
+        (run "wallpaper" "SUPER + SHIFT + W" "QS Wallpaper Setter" "qs-wallpapers-apply")
+      ]
+    )
+    ++ [
+      (run "app" "SUPER + CTRL + D" "Toggle Dock" "dock")
+      (run "app" "SUPER + TAB" "QS Overview" "qs ipc -c overview call overview toggle")
+      (run "terminal" "SUPER + Return" "Terminal" "${terminal}")
+      (run "terminal" "SUPER + SHIFT + T" "Dropdown Terminal" "sh -lc 'DropTerminal'")
+      (run "browser" "SUPER + B" "Brave Browser" "brave")
+      (run "app" "SUPER + G" "GIMP" "gimp")
+      (run "app" "SUPER + M" "Spotify" "spotify")
+      (run "app" "SUPER + O" "OBS Studio" "obs")
+      (run "app" "SUPER + T" "Thunar" "thunar")
+      (run "browser" "SUPER + W" "Web Browser" "${browser}")
+      (run "terminal" "SUPER + Y" "File Manager" "${terminal} -e yazi")
+      (run "app" "SUPER + Z" "Zoom" "zoom-us")
+      (run "editor" "SUPER + CTRL + I" "Cursor IDE" "cursor")
+      (run "app" "SUPER + E" "Emoji Picker" "emopicker9000")
+      (run "app" "SUPER + K" "Keybinds Search Tool" "qs-keybinds")
+      (run "app" "SUPER + SHIFT + B" "Bluetooth Manager" "blueman-manager")
+      (run "app" "SUPER + SHIFT + N" "Notification Reset" "swaync-client -rs")
+      (run "app" "SUPER + SHIFT + K" "Keybinds Search Tool" "qs-keybinds")
+      (run "app" "SUPER + ALT + C" "Color Picker" "hyprpicker -a")
+      (run "media" "SUPER + ALT + M" "Audio Control" "pavucontrol")
+      (run "app" "SUPER + ALT + W" "Web Search" "web-search")
+      (run "app" "SUPER + CTRL + C" "Cheatsheets Viewer" "qs-cheatsheets")
+      (run "screenshot" "SUPER + CTRL + S" "Screenshot Output" "hyprshot -m output -o $HOME/Pictures/ScreenShots")
+      (run "screenshot" "SUPER + S" "Screenshot" "screenshootin")
+      (run "screenshot" "SUPER + SHIFT + S" "Screenshot Window" "hyprshot -m window -o $HOME/Pictures/ScreenShots")
+      (run "screenshot" "SUPER + ALT + S" "Screenshot Region" "hyprshot -m region -o $HOME/Pictures/ScreenShots")
+      (bind "window" "SUPER + Q" "Kill Active Window" "hl.dsp.window.close()")
+      (bind "window" "SUPER + P" "Pseudo Tile" "hl.dsp.window.pseudo()")
+      (bind "hyprland" "SUPER + SHIFT + I" "Toggle Split" "hl.dsp.layout(\"togglesplit\")")
+      (bind "window" "SUPER + F" "Maximize" "hl.dsp.window.fullscreen({ mode = \"fullscreen\" })")
+      (bind "window" "SUPER + SHIFT + F" "Toggle Floating" "hl.dsp.window.float({ action = \"toggle\" })")
+      (run "launcher" "SUPER + SHIFT + P" "Logout Menu" "wlogout")
+      (run "app" "SUPER + ALT + F" "Float All Windows" "hyprland-float-all")
+      (run "hyprland" "SUPER + ALT + L" "Toggle Layouts" "hyprland-change-layout toggle")
+      (run "hyprland" "SUPER + ALT + 1" "Layout Dwindle" "hyprland-change-layout dwindle")
+      (run "hyprland" "SUPER + ALT + 2" "Layout Master" "hyprland-change-layout master")
+      (run "hyprland" "SUPER + ALT + 3" "Layout Scrolling" "hyprland-change-layout scrolling")
+      (run "hyprland" "SUPER + ALT + 4" "Layout Monocle" "hyprland-change-layout monocle")
+      (bind "hyprland" "SUPER + SHIFT + C" "Exit/Logout of Hyprland" "hl.dsp.exit()")
+      (bind "window" "SUPER + SHIFT + left" "Move Left" "hl.dsp.window.move({ direction = \"left\" })")
+      (bind "window" "SUPER + SHIFT + right" "Move Right" "hl.dsp.window.move({ direction = \"right\" })")
+      (bind "window" "SUPER + SHIFT + up" "Move Up" "hl.dsp.window.move({ direction = \"up\" })")
+      (bind "window" "SUPER + SHIFT + down" "Move Down" "hl.dsp.window.move({ direction = \"down\" })")
+      (bind "window" "SUPER + SHIFT + h" "Move Left (VI)" "hl.dsp.window.move({ direction = \"left\" })")
+      (bind "window" "SUPER + SHIFT + l" "Move Right (VI)" "hl.dsp.window.move({ direction = \"right\" })")
+      (bind "window" "SUPER + SHIFT + k" "Move Up (VI)" "hl.dsp.window.move({ direction = \"up\" })")
+      (bind "window" "SUPER + SHIFT + j" "Move Down (VI)" "hl.dsp.window.move({ direction = \"down\" })")
+      (bind "window" "SUPER + ALT + left" "Swap Left" "hl.dsp.window.swap({ direction = \"left\" })")
+      (bind "window" "SUPER + ALT + right" "Swap Right" "hl.dsp.window.swap({ direction = \"right\" })")
+      (bind "window" "SUPER + ALT + up" "Swap Up" "hl.dsp.window.swap({ direction = \"up\" })")
+      (bind "window" "SUPER + ALT + down" "Swap Down" "hl.dsp.window.swap({ direction = \"down\" })")
+      (bind "window" "SUPER + ALT + code:43" "Swap Left (VI)" "hl.dsp.window.swap({ direction = \"left\" })")
+      (bind "window" "SUPER + ALT + code:46" "Swap Right (VI)" "hl.dsp.window.swap({ direction = \"right\" })")
+      (bind "window" "SUPER + ALT + code:45" "Swap Up (VI)" "hl.dsp.window.swap({ direction = \"up\" })")
+      (bind "window" "SUPER + ALT + code:44" "Swap Down (VI)" "hl.dsp.window.swap({ direction = \"down\" })")
+      (bind "window" "SUPER + left" "Focus Left" "hl.dsp.focus({ direction = \"left\" })")
+      (bind "window" "SUPER + right" "Focus Right" "hl.dsp.focus({ direction = \"right\" })")
+      (bind "window" "SUPER + up" "Focus Up" "hl.dsp.focus({ direction = \"up\" })")
+      (bind "window" "SUPER + down" "Focus Down" "hl.dsp.focus({ direction = \"down\" })")
+      (bind "window" "SUPER + h" "Focus Left (VI)" "hl.dsp.focus({ direction = \"left\" })")
+      (bind "window" "SUPER + l" "Focus Right (VI)" "hl.dsp.focus({ direction = \"right\" })")
+      (bind "window" "SUPER + k" "Focus Up (VI)" "hl.dsp.focus({ direction = \"up\" })")
+      (bind "window" "SUPER + j" "Focus Down (VI)" "hl.dsp.focus({ direction = \"down\" })")
+      (bind "workspace" "SUPER + SHIFT + SPACE" "Move to Special" "hl.dsp.window.move({ workspace = \"special\" })")
+      (bind "hyprland" "SUPER + SPACE" "Toggle Special" "hl.dsp.workspace.toggle_special()")
+      (bind "workspace" "SUPER + CTRL + right" "Next Workspace" "hl.dsp.focus({ workspace = \"e+1\" })")
+      (bind "workspace" "SUPER + CTRL + left" "Previous Workspace" "hl.dsp.focus({ workspace = \"e-1\" })")
+      (bind "workspace" "SUPER + mouse_down" "Next Workspace Mouse" "hl.dsp.focus({ workspace = \"e+1\" })")
+      (bind "workspace" "SUPER + mouse_up" "Previous Workspace Mouse" "hl.dsp.focus({ workspace = \"e-1\" })")
+      (bind "window" "ALT + Tab" "Cycle Next Window" "hl.dsp.window.cycle_next()")
+      (bind "window" "ALT + Tab" "Bring Active To Top" "hl.dsp.window.bring_to_top()")
+      (run "media" "XF86AudioRaiseVolume" "Volume Up" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+")
+      (run "media" "XF86AudioLowerVolume" "Volume Down" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+      (run "media" "XF86AudioMute" "Mute Toggle" "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
+      (run "media" "XF86AudioPlay" "Play Pause" "playerctl play-pause")
+      (run "media" "XF86AudioPause" "Play Pause" "playerctl play-pause")
+      (run "media" "XF86AudioNext" "Next Track" "playerctl next")
+      (run "media" "XF86AudioPrev" "Previous Track" "playerctl previous")
+      (run "media" "XF86MonBrightnessDown" "Brightness Down" "brightnessctl set 5%-")
+      (run "media" "XF86MonBrightnessUp" "Brightness Up" "brightnessctl set +5%")
+      (bind "mouse" "SUPER + mouse:272" "Drag Window" "hl.dsp.window.drag()")
+      (bind "mouse" "SUPER + mouse:273" "Resize Window" "hl.dsp.window.resize()")
+    ]
+    ++ lib.concatMap (workspace: let
+      id = toString workspace;
+      key =
+        if workspace == 10
+        then "0"
+        else id;
+    in [
+      (bind "workspace" "SUPER + ${key}" "Workspace ${id}" "hl.dsp.focus({ workspace = ${id} })")
+      (bind "workspace" "SUPER + SHIFT + ${key}" "Move to Workspace ${id}" "hl.dsp.window.move({ workspace = ${id} })")
+    ]) (lib.range 1 10);
+in {
+  wayland.windowManager.hyprland.settings.bind =
+    map (b: {
+      _args = [
+        b.keybind
+        (lib.generators.mkLuaInline b.dispatcher)
+        ({
+            inherit (b) description;
+          }
+          // lib.optionalAttrs (b.category == "mouse") {mouse = true;})
+      ];
+    })
+    bindings;
+
+  # The shortcuts viewer also works when opened from another compositor.
+  xdg.configFile."hypr/keybinds.json".text = builtins.toJSON (map
+    (b: {inherit (b) keybind description category;})
+    bindings);
 }

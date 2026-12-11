@@ -2,65 +2,59 @@
 
 > ** ✨ A comprehensive history of changes, improvements, and updates to
 > GGOS**
+
 # 🚀 **Current Release - GGOS v2.6.5**
-- Quickshell: restored keyboard navigation in keybinds search and both wallpaper pickers, and added arrow-key match navigation to the cheatsheets and docs viewers. `nix flake check` runs QML regression tests for these tools.
-- Added `glab` and `glab-tui` for working with GitLab from the terminal.
-- The keybinds viewer opens with Niri shortcuts in Niri sessions.
-- In Niri, `Mod+Shift+P` opens the power menu with Lock, Log out, Lock & Suspend, Reboot, and Shutdown.
-- Codex now uses upstream releases via `sadjow/codex-cli-nix` on both hosts; the nixpkgs entries remain commented for rollback
-- Overlays: dropped `typescript-language-server` (pnpmDeps hash) and `obs-move-transition`
-  (`-Werror`) fixes, both fixed upstream; `overlays.nix` now only provides `cortex`
-- Fixed eval warnings: `programs.rofi.extraConfig` → `settings`, removed renamed
-  `hardware.logitech.wireless.enableGraphical`, `pkgs.system` → `pkgs.stdenv.hostPlatform.system`
-  (antigravity), dropped `system` arg to `nixosSystem` (`hardware.nix` sets `nixpkgs.hostPlatform`)
-  - `stdenv.isLinux` warning from the upstream `synfetch` flake: `packages.nix` now builds
-    synfetch locally from the input's script (ported from ZaneyOS); revert once upstream is fixed
-- Removed `onlyoffice-desktopeditors` from both hosts: it was the only package pulling in
-  `gtk2`, which nixpkgs now marks broken ahead of its removal (nixpkgs#410814)
-- Login managers no longer list "Hyprland (UWSM)" (uwsm conflicts with the Home Manager
-  systemd session); niri remains the default session, plain Hyprland is still selectable
-- Noctalia now comes from nixpkgs (`noctalia-shell`); the upstream flake input is optional
-- Added `herdr` (agent multiplexer) behind `herdrEnable`, prefix `ctrl+a` like tmux
-- Hyprland + niri: window rule for the Noctalia settings panel (centered, floating); Hyprland also fixed
-  the `IdleInhibit-fullscreen-2` title regex, wallpaper bind only with waybar
-- Firewall: opened extra TCP/UDP ports (587, 3000, 8080, 59010/59011, IPsec 500/4500)
-- Packages: dropped `appimage-run`/`gearlever`/`uwsm`, added `isd`, `netscanner`,
-  `zenith`, `bottom`, `gotop`, `ttop`, `cointop`; `nerd-fonts.fira-code` replaces fira-code
-- Niri is now the default session (ly/sddm); Hyprland still selectable at login
-- Rio is the default terminal everywhere (`TERMINAL`/`XDG_TERMINAL_EMULATOR`, DropTerminal, binds)
-- Noctalia + swayidle now start on niri (`graphical-session.target`); swaync only when using waybar
-- `trusted-users` follows `username`; SSH is key-only; NFS is client-only; firewall trimmed
-- zcli/`install-ggos.sh` profile name is `amd-nvidia-hybrid`; `add-host` no longer sed's a missing key; `update-host` also sets `username`
-- Dropped unused `nvf` input, dual neovim, openssl-1.1.1w permit, greetd leftover, duplicate packages/scripts
-- Docs parsers point at `~/ggos/cheatsheets` instead of stale ddubsos paths
-- Removed `lstr` (build failure on the current nixpkgs pin; upstream ZaneyOS dropped it too)
-- Pipewire: dropped deprecated `jack.enable` (eval warning); use `pw-jack` for JACK clients
-- Added `freebuff-cli` wrapper behind `freebuffCliEnable` (also enables `programs.nix-ld`)
 
-- Fixed:
-- `pkexec` failed b/c polkit not enabled
-- `zcli doom sync and upgrade` fixed
-- `doom-dashboard` changed to `dashboard`
-  - Resolves `ui` error on `zcli doom upgrade`
-  - `doom doctor` error
-  ```txt
-    > :tools lsp
-      ! Couldn't find npm. `lsp-mode' needs npm to auto-install some LSP servers. For more information, see https://emacs-lsp.github.io/lsp-mode/page/languages/.
-  ``
+## Fixed
+
+- Fixed system rebuilds on both hosts after nixpkgs removed `libz` by passing `zlib` to the upstream Codex package.
 - Fixed rebuilds by removing the obsolete Stylix Wayprompt target setting.
+- Restored the Hyprland desktop on 0.57 by generating its Lua configuration, including host monitor layouts, shortcuts, window rules, and animation presets.
+- Restored keyboard navigation in Quickshell keybinds search and both wallpaper pickers. Left and Right move the text cursor in wallpaper search, while Ctrl+Left and Ctrl+Right move the grid selection.
+- The keybinds viewer opens with Niri shortcuts in Niri sessions.
+- Corrected the Hyprland `IdleInhibit-fullscreen-2` title regex and limited the Waybar wallpaper shortcut to Waybar sessions.
+- Fixed evaluation warnings by switching Rofi from `extraConfig` to `settings`, dropping the renamed `hardware.logitech.wireless.enableGraphical` option, using `pkgs.stdenv.hostPlatform.system` for Antigravity, and letting `hardware.nix` set the platform for `nixosSystem`.
+- Fixed the `stdenv.isLinux` evaluation warning by building Synfetch locally from the flake input’s script.
+- Enabled polkit so `pkexec` works.
+- Fixed Doom sync and upgrade in `zcli`. Switching from `doom-dashboard` to `dashboard` resolved the `ui` error on upgrade. Also addressed the `doom doctor` warning about missing npm for `lsp-mode`.
+- Fixed `zcli add-host` editing a missing key and pointed the documentation parsers at `~/ggos/cheatsheets`.
 
-- Added:
-  - Overlay for dwarfs build error
-- Removed:
-  - overlays for glaze and tumbler
-    - `overlay.nix` is now empty template
-    - Reduces rebuild time and better `cacheix` hits
-- Updated:
-  - Removed Redundant fonts from `fonts.nix` 
-  - Changed `wezterm` default font to match new font config
-  - Updated yazi to current cfg
-  - Set default login mgr to `ly`
-  - Hyprland config moved to LUA
+## Added
+
+- Added `glab` and `glab-tui` for working with GitLab from the terminal.
+- Added arrow-key navigation between search matches in the Quickshell cheatsheets and docs viewers. `nix flake check` runs QML regression tests for the viewers, keybinds search, and wallpaper pickers.
+- In Niri, `Mod+Shift+P` opens the power menu with Lock, Log out, Lock & Suspend, Reboot, and Shutdown.
+- Added a window rule in Hyprland and Niri to center and float the Noctalia settings panel.
+- Added the `herdr` agent multiplexer behind `herdrEnable`, with `Ctrl+A` as its prefix.
+- Added the `freebuff-cli` wrapper behind `freebuffCliEnable`, which also enables `programs.nix-ld`.
+- Added `isd`, `netscanner`, `zenith`, `bottom`, `gotop`, `ttop`, and `cointop`.
+- Added an overlay for the DwarFS build error.
+
+## Removed
+
+- Removed the local `typescript-language-server` and `obs-move-transition` workarounds after the upstream fixes for the pnpm dependency hash and `-Werror` build failure.
+- Removed the Glaze and Tumbler overlays to improve binary cache hits and reduce rebuild time.
+- Removed `onlyoffice-desktopeditors` from both hosts. It was the only package pulling in `gtk2`, which nixpkgs marks as broken (nixpkgs#410814).
+- Removed `appimage-run`, `gearlever`, `uwsm`, and the “Hyprland (UWSM)” login entry. UWSM conflicted with the Home Manager systemd session.
+- Removed `lstr` after it failed to build with the pinned nixpkgs.
+- Removed the unused `nvf` input, duplicate Neovim setup, OpenSSL 1.1.1w exception, leftover greetd configuration, and duplicate packages and scripts.
+- Removed redundant fonts from `fonts.nix`.
+- Removed the deprecated PipeWire `jack.enable` setting. JACK clients can use `pw-jack`.
+
+## Updated
+
+- Updated the flake inputs, including nixpkgs to `f13cc22` and the kernel from 7.3.7 to 7.3.8.
+- Replaced Hyprland’s deprecated special-workspace scale factor with 8 px inner gaps and an 80 px outer gap on the default special workspace.
+- Codex uses upstream releases via `sadjow/codex-cli-nix` on both hosts. The nixpkgs entries are commented for rollback.
+- Noctalia comes from nixpkgs (`noctalia-shell`), with an optional upstream flake input.
+- Set the default login manager to Ly and the default session to Niri in Ly and SDDM. Hyprland is also selectable at login.
+- Set Rio as the default terminal for `TERMINAL`, `XDG_TERMINAL_EMULATOR`, DropTerminal, and keyboard shortcuts.
+- Noctalia and swayidle start with Niri’s `graphical-session.target`. SwayNC starts with Waybar.
+- Nix `trusted-users` follows the configured username. SSH uses key-only authentication, and NFS runs as a client.
+- Trimmed the firewall rules and opened TCP ports 587, 3000, 8080, 59010, and 59011, plus UDP ports 500 and 4500 for IPsec and 59010 and 59011.
+- Standardized the hybrid profile name on `amd-nvidia-hybrid` in `zcli` and `install-ggos.sh`. `zcli update-host` also sets `username`.
+- Switched from `fira-code` to `nerd-fonts.fira-code` and aligned the WezTerm default font with the font configuration.
+- Updated the Yazi configuration.
 
 # 🚀 **Current Release - GGOS v2.6.4**
 - Fixed `zcli doom` detection code
